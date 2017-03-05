@@ -1,0 +1,59 @@
+* * Matchmaking TicTacToe
+** ** By: Rishabh Hatgadkar
+
+*** *** Motivation
+Matchmaking TicTacToe is a networked TicTacToe game where incoming pairs of clients automatically get matched to games.  This is similar to many multiplayer matchmaking systems found in many computer games, such as Blizzard Entertainment’s Battle.net in Warcraft III and Microsoft’s Internet Checkers in Windows XP.  The goal of this project was to develop a multiplayer matchmaking system for a TicTacToe game.
+
+*** *** Game Logic
+Clients connect to a parent server that is hosted on port 4950.  The parent server will send a port from 4951-5051 to the client.  The ports from 4951-5051 represent the ports that the child servers will be hosted on.  Child servers are created by forking the parent server process.  Child servers are the servers where pairs of opponents play their matches in.  So 100 matches can be played concurrently.  A child server is considered “fully occupied” when the number of clients connected to the child server is 2.  When all the child servers are “fully occupied,” clients will be forced to wait until a child server is available.  The server assigns ports to connecting clients for which there is already 1 client connected to it.
+When clients successfully connect to a child server, they can provide login information.  Login information allows player win/loss records to be saved.  The child server will return the win/loss records to the client if provided.  When 1 client is connected to a child server, that client will have to wait for up to 120 seconds for a second client to connect to the child server.  If a second client has not connected after 120 seconds, the initial client will automatically begin searching for a new child server to join.  The former child server will close.
+Once both clients have connected to a child server, the match will begin.  The child server is the intermediary system that allows for communication between both players.  Players have 30 seconds to make a move.  If 30 seconds have passed, and a move has not been received by the player whose turn it is, this will be considered as a loss for the player.  The other player would win the match in this case.  If 45 seconds have passed, and a move has not been received by the player who is waiting for the other player to make a move, this is considered as a connection loss.  In a connection loss, no player would win the game.  There are circumstances when both players have lost connection.  In this case, the child server would be able to detect this if it had not received a move in 120 seconds.  If this is the case, then no player would have won the game, and the child server would exit.  If a move has been received within 30 seconds, that move will be forwarded to the child server, and the child server will forward the move to the other player.  If a player wins or ties a game, this information will be forwarded to the child server, which will be forwarded to the other player.  A player is able to forcefully give-up by quitting out of the client.  In all these cases, the child server will record the outcomes of the scores in the database and then close.
+
+
+
+*** *** Technologies Used
+The server is written in C.  The command-line client is written in C++, and the GUI client is written in Java.
+-  **The server and clients use TCP sockets.**
+How is this used:  TCP sockets are used to enforce reliable communication between the clients and servers.  Most read operations on the sockets for both the server and clients use timeouts to prevent socket read blocking.  TCP sockets are used as opposed to UDP, because TicTacToe is a turn-based game and not a real-time, time-critical game.
+-  **The server utilizes shared memory and Linux FIFO files for interprocess communication (IPC).**
+How is this used:  The shared memory is used as an array, where each element corresponds to a port from 4951-5051, representing the number of clients connected to a child server.  Each element is initialized to 0.  The parent server uses this shared memory to decide which child servers are available for clients to connect to.  The elements are incremented when a client joins a child server.  When a child server closes, this corresponds to the child process of the parent server closing.  So before the child server process closes, the port of the child server is written to a FIFO file.  The closing of the child server process alerts the parent process through a SIGCHLD signal.  The parent process reads the FIFO file and resets the shared memory element corresponding to the child server process’s port to 0.  The shared memory is large enough to store more than 100 elements.  So two elements are reserved to keep track of the number of clients total in matches, and a mutex variable to implement shared memory locking.
+-  **The server utilizes pthreads in child servers.**
+How is this used:  Each thread is used to handle messages sent and received from both clients concurrently.  Even when it is another player’s turn, the non-playing player can still give-up.  This needs to be handled while the other player’s receiving server thread is waiting for a move.
+-  **The server uses PostgreSQL.**
+How is this used:  The database maintains two tables about login records and player records.  Login records maintains information about player username, password, and whether the player is currently in game.  Player records maintain win/loss records for each username in login records.  When a client sends its login information to a child server, the child server first checks to see if this login information is currently in the login records table.  There are 4 cases to this:
+    o  The username and password match, and the player is not in game.  In this case, the client is allowed to proceed to join the child server.
+    o  The username and password match, and the player is already in game.  In this case, the client is not allowed to proceed to join the child server, because the same user is already in game.
+    o  The username and password do not match.  In this case, an entry will be added to the login records table to add the new username and password.  The player records table will set the win/loss records to 0 for the new username.
+    o  The username matches, but the password does not match.  In this case, the client will be denied entry, because the password does not match the username from the login records table.
+-  **The C++ client utilizes pthreads.  The Java client uses Runnable implemented threads.**
+How is this used:  Multithreading in the clients is used to implement the timers for receiving and sending moves.  If 30 seconds have passed and a move has not been sent, this corresponds to a give-up.  If 45 seconds have passed and a move has not been received, this corresponds to a connection loss.  There is also a receiver thread in both clients, that continuously checks for messages received from the child server.  This is necessary, because information from the child server can happen at any time when the player is playing a move or waiting for a move.  A give-up message is an example.  Shared variables, such as the receive buffer, are safely locked using pthread_mutex in the C++ client and ReentrantLocks in the Java client with the main thread and the receiver thread.
+-  **The Java client utilizes Swing.**
+How is this used:  Swing is used to display the GUI for the Java client.  There is a JPanel that contains the login window, and a JPanel that contains the game components.  The game components contain the game board, text fields for game information, and a JButton to quit the game.
+
+
+
+*** *** Java Client State Using NotInGame and gameOverMsg Variables
+The game starts with NotInGame=True and gameOverMsg=”Click to start” after logging in.  When the client clicks the game board, NotInGame=False and gameOverMsg=null.
+
+[[images/java_client_state.png]]
+
+
+
+*** *** Sample Server and Client Interactions
+[[images/client_connect_parent_success.png]]
+[[images/client_connect_parent_timeout_numppl.png]]
+[[images/client_connect_parent_child_server_port.png]]
+[[images/client_connect_parent_full_server.png]]
+[[images/client_connect_child_server_p1_success.png]]
+[[images/client_connect_child_server_p1_no_opponent.png]]
+[[images/client_connect_child_server_p1_child_server_disconnect.png]]
+[[images/client_connect_child_server_p1_no_client_connect.png]]
+[[images/client_connect_child_server_child_server_no_login.png]]
+[[images/client_connect_child_server_invalid_login_ingame.png]]
+[[images/client_connect_child_server_p2_success.png]]
+[[images/example_normal_game.png]]
+[[images/example_tie_game.png]]
+[[images/example_p1_giveup.png]]
+[[images/example_p2_disconnect.png]]
+[[images/example_p2_exit.png]]
+[[images/example_no_receive_from_server.png]]
