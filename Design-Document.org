@@ -35,7 +35,7 @@ How is this used:  Swing is used to display the GUI for the Java client.  There 
 *** *** Java Client State Using NotInGame and gameOverMsg Variables
 The game starts with NotInGame=True and gameOverMsg=”Click to start” after logging in.  When the client clicks the game board, NotInGame=False and gameOverMsg=null.
 
-![](https://github.com/rhatgadkar/MatchmakingTicTacToe/blob/master/images/java_client_state.png)
+![](images/java_client_state.png)
 
 
 
