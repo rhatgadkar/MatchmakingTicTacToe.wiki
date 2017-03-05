@@ -35,25 +35,25 @@ How is this used:  Swing is used to display the GUI for the Java client.  There 
 *** *** Java Client State Using NotInGame and gameOverMsg Variables
 The game starts with NotInGame=True and gameOverMsg=”Click to start” after logging in.  When the client clicks the game board, NotInGame=False and gameOverMsg=null.
 
-[[images/java_client_state.png]]
+[[/images/java_client_state.png]]
 
 
 
 *** *** Sample Server and Client Interactions
-[[images/client_connect_parent_success.png]]
-[[images/client_connect_parent_timeout_numppl.png]]
-[[images/client_connect_parent_child_server_port.png]]
-[[images/client_connect_parent_full_server.png]]
-[[images/client_connect_child_server_p1_success.png]]
-[[images/client_connect_child_server_p1_no_opponent.png]]
-[[images/client_connect_child_server_p1_child_server_disconnect.png]]
-[[images/client_connect_child_server_p1_no_client_connect.png]]
-[[images/client_connect_child_server_child_server_no_login.png]]
-[[images/client_connect_child_server_invalid_login_ingame.png]]
-[[images/client_connect_child_server_p2_success.png]]
-[[images/example_normal_game.png]]
-[[images/example_tie_game.png]]
-[[images/example_p1_giveup.png]]
-[[images/example_p2_disconnect.png]]
-[[images/example_p2_exit.png]]
-[[images/example_no_receive_from_server.png]]
+[[/images/client_connect_parent_success.png]]
+[[/images/client_connect_parent_timeout_numppl.png]]
+[[/images/client_connect_parent_child_server_port.png]]
+[[/images/client_connect_parent_full_server.png]]
+[[/images/client_connect_child_server_p1_success.png]]
+[[/images/client_connect_child_server_p1_no_opponent.png]]
+[[/images/client_connect_child_server_p1_child_server_disconnect.png]]
+[[/images/client_connect_child_server_p1_no_client_connect.png]]
+[[/images/client_connect_child_server_child_server_no_login.png]]
+[[/images/client_connect_child_server_invalid_login_ingame.png]]
+[[/images/client_connect_child_server_p2_success.png]]
+[[/images/example_normal_game.png]]
+[[/images/example_tie_game.png]]
+[[/images/example_p1_giveup.png]]
+[[/images/example_p2_disconnect.png]]
+[[/images/example_p2_exit.png]]
+[[/images/example_no_receive_from_server.png]]
